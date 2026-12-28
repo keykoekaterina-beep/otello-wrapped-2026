@@ -81,6 +81,45 @@ main{max-width:1280px;margin:auto;padding:26px clamp(14px,3.7vw,48px) 70px}.hero
 .prediction-result small{display:block;margin-top:12px;color:var(--muted);font-size:14px;font-weight:600}
 @media(max-width:700px){.prediction-shell{border-radius:24px}.prediction-result{padding:20px;min-height:135px}}
 
+
+/* Meme frames: scrapbook / team-yearbook style */
+.hero-meme{
+  width:clamp(170px,21vw,270px);padding:11px 11px 9px;background:#fffdf6;
+  border:2px solid #173b2a;border-radius:20px;transform:rotate(4deg);
+  box-shadow:0 18px 0 rgba(183,239,54,.9),0 23px 42px rgba(0,24,12,.34);
+}
+.hero-meme:before{
+  content:"";position:absolute;z-index:3;top:-13px;left:38%;width:68px;height:23px;
+  background:rgba(240,68,152,.72);transform:rotate(-8deg);border:1px solid rgba(255,255,255,.55);
+}
+.hero-meme img{height:clamp(155px,17vw,215px);border:1px solid #e6e0d2;border-radius:11px;object-fit:cover}
+.hero-meme small{font-size:12px;line-height:1.25;padding:10px 5px 3px;color:#173b2a}
+.moment-image{
+  position:relative;background:#fffdf6;border:2px solid #173b2a;border-radius:24px;
+  padding:13px;box-shadow:8px 9px 0 var(--green2),0 18px 38px rgba(13,42,26,.16);
+  transform:rotate(1.5deg);
+}
+.moment-image:before{content:"";position:absolute;z-index:2;top:-12px;left:42%;width:74px;height:22px;
+  background:rgba(240,68,152,.68);transform:rotate(-5deg);border:1px solid rgba(255,255,255,.65)}
+.moment-image img{border:1px solid #e8e2d5;border-radius:13px;background:#fff}
+/* Soft translucent prediction card */
+.prediction-shell{background:linear-gradient(135deg,#e5f4e8 0%,#fff0f7 100%);border:1px solid rgba(240,68,152,.24)}
+.prediction-result{
+  background:linear-gradient(135deg,rgba(183,239,54,.42),rgba(240,68,152,.24));
+  border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 14px 36px rgba(40,76,51,.12),inset 0 1px 0 rgba(255,255,255,.8);
+  transition:opacity .22s,transform .22s;min-height:145px;
+}
+.prediction-result.spinning{opacity:1;transform:translateY(0) scale(.985);animation:shufflePulse .22s ease-in-out infinite alternate}
+.prediction-result.spinning p{color:#315d3b}
+.prediction-button:disabled{opacity:.75;cursor:wait;transform:none}
+@keyframes shufflePulse{from{filter:saturate(.9);transform:translateY(0) scale(.985)}to{filter:saturate(1.2);transform:translateY(-2px) scale(1)}}
+@media(max-width:700px){
+ .hero-meme{width:150px;padding:8px 8px 7px;box-shadow:0 12px 0 rgba(183,239,54,.9),0 16px 30px rgba(0,24,12,.3)}
+ .hero-meme img{height:120px}
+ .moment-image{padding:10px;box-shadow:6px 7px 0 var(--green2),0 14px 28px rgba(13,42,26,.14)}
+}
+
 </style></head>
 <body>
 <header class="topbar"><a class="logo" href="#top">ot<span>e</span>llo</a><nav class="nav"><a href="#numbers">В цифрах</a><a href="#moments">Моменты</a><a href="#awards">Награды</a><a href="#faces">Команда</a><a href="#bingo">Бинго</a><a href="#prediction">Предсказание</a></nav><button class="menu" aria-label="Запустить конфетти" onclick="celebrate()">✦</button></header>
@@ -163,16 +202,35 @@ const predictions=[
  {text:"Впереди тебя ждёт день, когда все задачи закроются вовремя, никто не попросит срочной помощи, а кофе останется горячим.",note:"Говорят, такие дни существуют. И ты их заслужила! 💚"}
 ];
 let lastPrediction=-1;
-document.getElementById('predictionButton').addEventListener('click',()=>{
+const predictionButton=document.getElementById('predictionButton');
+predictionButton.addEventListener('click',()=>{
+ if(predictionButton.disabled)return;
  let next=Math.floor(Math.random()*predictions.length);
  if(predictions.length>1&&next===lastPrediction)next=(next+1+Math.floor(Math.random()*(predictions.length-1)))%predictions.length;
- lastPrediction=next;
  const result=document.getElementById('predictionResult');
- document.getElementById('predictionText').textContent=predictions[next].text;
- document.getElementById('predictionNote').textContent=predictions[next].note;
- result.classList.remove('show');
- requestAnimationFrame(()=>result.classList.add('show'));
- celebrate();
+ const predictionText=document.getElementById('predictionText');
+ const predictionNote=document.getElementById('predictionNote');
+ predictionButton.disabled=true;
+ predictionButton.textContent='Перемешиваем предсказания… ✨';
+ result.classList.add('show','spinning');
+ predictionNote.textContent='';
+ predictionText.textContent='✨ Ищем твоё предсказание…';
+ let ticks=0;
+ const shuffle=setInterval(()=>{
+   const preview=Math.floor(Math.random()*predictions.length);
+   predictionText.textContent=predictions[preview].text;
+   ticks++;
+ },115);
+ setTimeout(()=>{
+   clearInterval(shuffle);
+   lastPrediction=next;
+   predictionText.textContent=predictions[next].text;
+   predictionNote.textContent=predictions[next].note;
+   result.classList.remove('spinning');
+   predictionButton.disabled=false;
+   predictionButton.textContent='Попробовать ещё раз ✨';
+   celebrate();
+ },1550);
 });
 
 function celebrate(){const colors=['#08752f','#f04498','#45aaf2','#b7ef36','#fff'];for(let i=0;i<100;i++){const el=document.createElement('i');el.className='confetti';el.style.left=Math.random()*100+'vw';el.style.background=colors[Math.floor(Math.random()*colors.length)];el.style.animationDelay=Math.random()*.8+'s';el.style.transform=`rotate(${Math.random()*180}deg)`;document.body.appendChild(el);setTimeout(()=>el.remove(),3800)}}
